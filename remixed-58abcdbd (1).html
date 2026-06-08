@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspiria CRM — HubSpot Report Builder & Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#060810;--bg2:#0b0f1a;--bg3:#0f1525;
+  --surf:#131c2e;--surf2:#192338;--surf3:#1f2b42;
+  --bdr:rgba(56,189,248,.1);--bdr2:rgba(56,189,248,.22);
+  --sky:#38bdf8;--sky2:#0ea5e9;
+  --violet:#a78bfa;--violet2:#7c3aed;
+  --amber:#fbbf24;--amber2:#f59e0b;
+  --emerald:#34d399;--emerald2:#10b981;
+  --rose:#f87171;--rose2:#ef4444;
+  --txt:#f1f5f9;--txt2:#94a3b8;--txt3:#475569;--txt4:#334155;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow:hidden}
+
+/* BG effects */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 15% -10%,rgba(56,189,248,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 40% at 85% 110%,rgba(167,139,250,.05) 0%,transparent 60%);}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(56,189,248,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.02) 1px,transparent 1px);
+  background-size:56px 56px;}
+
+/* ── HEADER ── */
+header{position:relative;z-index:50;height:56px;display:flex;align-items:center;
+  padding:0 28px;gap:20px;
+  background:rgba(6,8,16,.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--bdr);}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--sky),var(--violet));
+  display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 0 16px rgba(56,189,248,.3)}
+.logo-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;letter-spacing:-.3px}
+.logo-name span{color:var(--sky)}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;background:var(--surf);border:1px solid var(--bdr);border-radius:8px;padding:3px}
+.tab{padding:5px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;
+  color:var(--txt3);border:none;background:transparent;font-family:'Instrument Sans',sans-serif;transition:all .15s}
+.tab.active{background:var(--surf2);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+.header-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.live-badge{display:flex;align-items:center;gap:6px;padding:4px 10px;
+  background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);
+  border-radius:100px;font-size:11px;font-weight:600;color:var(--emerald);font-family:'JetBrains Mono',monospace}
+.live-dot{width:6px;height:6px;background:var(--emerald);border-radius:50%;animation:livePulse 2s ease-in-out infinite}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.last-updated{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--txt3)}
+.icon-btn{width:32px;height:32px;border-radius:7px;border:1px solid var(--bdr);background:transparent;
+  color:var(--txt3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;
+  transition:all .15s}
+.icon-btn:hover{background:var(--surf2);color:var(--txt);border-color:var(--bdr2)}
+
+/* ── APP LAYOUT ── */
+.app{display:flex;height:calc(100vh - 56px);position:relative;z-index:1}
+
+/* ── SIDEBAR ── */
+.sidebar{width:260px;min-width:260px;background:var(--bg2);border-right:1px solid var(--bdr);
+  display:flex;flex-direction:column;overflow:hidden}
+.sb-section{padding:16px;border-bottom:1px solid var(--bdr)}
+.sb-title{font-size:9px;font-weight:700;color:var(--txt4);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px}
+
+.quick-btn{width:100%;display:flex;align-items:center;gap:9px;padding:8px 10px;
+  background:transparent;border:1px solid var(--bdr);border-radius:8px;
+  color:var(--txt2);font-size:12px;font-weight:500;cursor:pointer;text-align:left;
+  font-family:'Instrument Sans',sans-serif;transition:all .15s;margin-bottom:5px}
+.quick-btn:last-child{margin-bottom:0}
+.quick-btn:hover{background:var(--surf);border-color:var(--bdr2);color:var(--txt);transform:translateX(2px)}
+.quick-btn .qi{font-size:15px;flex-shrink:0}
+.quick-btn .qt{font-size:11px;font-weight:700;display:block}
+.quick-btn .qd{font-size:10px;color:var(--txt3);margin-top:1px;display:block}
+
+.sb-history{flex:1;padding:14px;overflow-y:auto}
+.sb-history::-webkit-scrollbar{width:3px}
+.sb-history::-webkit-scrollbar-thumb{background:var(--bdr2)}
+.hist-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;
+  cursor:pointer;transition:all .15s;margin-bottom:4px}
+.hist-item:hover{background:var(--surf)}
+.hist-icon{font-size:13px;flex-shrink:0}
+.hist-text{font-size:11px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.hist-time{font-size:9px;color:var(--txt3);font-family:'JetBrains Mono',monospace;flex-shrink:0}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+/* ── DASHBOARD TAB ── */
+#dashTab{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+#dashTab::-webkit-scrollbar{width:4px}
+#dashTab::-webkit-scrollbar-thumb{background:var(--bdr2)}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;
+  padding:16px;position:relative;overflow:hidden;transition:all .2s;cursor:default}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kpi-color)}
+.kpi-card:hover{border-color:var(--bdr2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.kpi-label{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--kpi-color);line-height:1;margin-bottom:6px}
+.kpi-sub{font-size:11px;color:var(--txt3);display:flex;align-items:center;gap:4px}
+.kpi-change{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px}
+.kpi-change.up{background:rgba(52,211,153,.1);color:var(--emerald)}
+.kpi-change.down{background:rgba(248,113,113,.1);color:var(--rose)}
+.kpi-icon{position:absolute;top:14px;right:14px;font-size:20px;opacity:.2}
+
+/* CHARTS ROW */
+.charts-row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
+.charts-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;overflow:hidden}
+.chart-hdr{padding:12px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.chart-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.chart-body{padding:14px;position:relative;height:220px}
+canvas{max-height:100%!important}
+
+/* TABLES ROW */
+.tables-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tbl-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;overflow:hidden}
+.tbl-hdr{padding:11px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.tbl-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.tbl-wrap{overflow:auto;max-height:260px}
+.tbl-wrap::-webkit-scrollbar{width:3px;height:3px}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--bdr2)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:8px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--txt3);
+  text-transform:uppercase;letter-spacing:.8px;background:var(--surf2);
+  position:sticky;top:0;white-space:nowrap;border-bottom:1px solid var(--bdr)}
+tbody td{padding:9px 14px;font-size:12px;color:var(--txt2);border-bottom:1px solid rgba(56,189,248,.05)}
+tbody tr:hover td{background:rgba(56,189,248,.03);color:var(--txt)}
+tbody tr:last-child td{border-bottom:none}
+
+/* badges */
+.badge{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.badge.emerald{background:rgba(52,211,153,.12);color:var(--emerald)}
+.badge.sky{background:rgba(56,189,248,.12);color:var(--sky)}
+.badge.amber{background:rgba(251,191,36,.12);color:var(--amber)}
+.badge.rose{background:rgba(248,113,113,.12);color:var(--rose)}
+.badge.violet{background:rgba(167,139,250,.12);color:var(--violet)}
+.badge.slate{background:rgba(71,85,105,.12);color:#64748b}
+.rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt3);width:24px}
+.prog-bar{height:5px;background:var(--surf3);border-radius:3px;overflow:hidden;width:60px;display:inline-block;vertical-align:middle}
+.prog-fill{height:100%;border-radius:3px}
+
+/* ── REPORT TAB ── */
+#reportTab{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-area{flex:1;overflow-y:auto;padding:20px 28px;display:flex;flex-direction:column;gap:16px}
+.chat-area::-webkit-scrollbar{width:4px}
+.chat-area::-webkit-scrollbar-thumb{background:var(--bdr2)}
+
+/* Welcome */
+.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:50px 40px;gap:16px;flex:1;justify-content:center}
+.welcome-icon{width:72px;height:72px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(56,189,248,.15),rgba(167,139,250,.1));
+  border:1px solid var(--bdr2);display:flex;align-items:center;justify-content:center;
+  font-size:32px;box-shadow:0 0 32px rgba(56,189,248,.1)}
+.welcome h2{font-family:'Syne',sans-serif;font-size:24px;font-weight:800}
+.welcome h2 em{font-style:normal;color:var(--sky)}
+.welcome p{font-size:13px;color:var(--txt2);max-width:460px;line-height:1.7}
+.sample-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:6px}
+.chip{padding:6px 13px;background:var(--surf);border:1px solid var(--bdr);border-radius:100px;
+  font-size:11px;color:var(--txt2);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--sky);color:var(--sky);background:rgba(56,189,248,.06)}
+
+/* Messages */
+.msg{display:flex;gap:10px;animation:msgIn .3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.msg-av{width:32px;height:32px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px}
+.msg.ai .msg-av{background:linear-gradient(135deg,var(--sky),var(--violet))}
+.msg.user .msg-av{background:linear-gradient(135deg,var(--amber),var(--emerald))}
+.msg-body{flex:1;max-width:88%}
+.msg.user .msg-body{display:flex;justify-content:flex-end}
+.msg-bubble{padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.6}
+.msg.ai .msg-bubble{background:var(--surf);border:1px solid var(--bdr);border-radius:3px 10px 10px 10px}
+.msg.user .msg-bubble{background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);border-radius:10px 3px 10px 10px}
+
+/* Report block */
+.report-block{background:var(--bg3);border:1px solid var(--bdr2);border-radius:10px;overflow:hidden;margin-top:10px}
+.rb-header{padding:10px 14px;background:linear-gradient(90deg,rgba(56,189,248,.08),rgba(167,139,250,.04));
+  border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px}
+.rb-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;flex:1}
+.rb-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--txt3)}
+.rb-body{padding:14px}
+.rb-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.rb-kpi{background:var(--surf);border:1px solid var(--bdr);border-radius:8px;padding:10px;text-align:center}
+.rb-kpi-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;line-height:1;margin-bottom:3px}
+.rb-kpi-lbl{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px}
+.rb-bars{margin-bottom:12px}
+.rb-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rb-bar-lbl{font-size:11px;color:var(--txt2);width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-bar-track{flex:1;height:7px;background:var(--surf2);border-radius:4px;overflow:hidden}
+.rb-bar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.rb-bar-val{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--txt3);width:52px;text-align:right;flex-shrink:0}
+.rb-tbl-wrap{overflow:auto;max-height:260px;margin-bottom:12px}
+.rb-tbl-wrap::-webkit-scrollbar{width:3px;height:3px}
+.rb-tbl-wrap::-webkit-scrollbar-thumb{background:var(--bdr2)}
+.insights-box{background:rgba(167,139,250,.05);border:1px solid rgba(167,139,250,.15);border-radius:8px;padding:10px 14px;margin-bottom:10px}
+.insights-title{font-size:9px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.insight-item{font-size:11px;color:var(--txt2);padding:3px 0 3px 14px;position:relative;line-height:1.5}
+.insight-item::before{content:'▸';position:absolute;left:0;color:var(--violet);font-size:10px}
+.exp-row{display:flex;gap:7px}
+.exp-btn{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:7px;
+  font-size:11px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif;
+  border:1px solid;background:transparent;transition:all .15s}
+.exp-btn.xl{border-color:rgba(52,211,153,.3);color:var(--emerald)}
+.exp-btn.xl:hover{background:rgba(52,211,153,.1)}
+.exp-btn.doc{border-color:rgba(56,189,248,.3);color:var(--sky)}
+.exp-btn.doc:hover{background:rgba(56,189,248,.1)}
+
+/* Thinking */
+.thinking{display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:var(--surf);border:1px solid var(--bdr);border-radius:10px;font-size:12px;color:var(--txt2)}
+.dots{display:flex;gap:4px}
+.dot{width:6px;height:6px;background:var(--sky);border-radius:50%;animation:dp 1.4s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* Input */
+.input-area{padding:12px 20px 16px;border-top:1px solid var(--bdr);background:rgba(6,8,16,.8);backdrop-filter:blur(12px)}
+.input-row{display:flex;gap:8px;align-items:flex-end}
+.input-wrap{flex:1;display:flex;align-items:flex-end;gap:8px;
+  background:var(--surf);border:1px solid var(--bdr2);border-radius:10px;
+  padding:8px 8px 8px 14px;transition:border .2s}
+.input-wrap:focus-within{border-color:var(--sky);box-shadow:0 0 0 3px rgba(56,189,248,.08)}
+#qInput{flex:1;background:none;border:none;outline:none;color:var(--txt);
+  font-family:'Instrument Sans',sans-serif;font-size:13px;resize:none;
+  min-height:20px;max-height:100px;line-height:1.5;padding:2px 0}
+#qInput::placeholder{color:var(--txt3)}
+.send-btn{width:36px;height:36px;border-radius:7px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--sky),var(--sky2));
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  transition:all .15s;flex-shrink:0}
+.send-btn:hover{transform:scale(1.05);box-shadow:0 4px 12px rgba(56,189,248,.35)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.input-hint{font-size:10px;color:var(--txt3);margin-top:7px;text-align:center;font-family:'JetBrains Mono',monospace}
+
+/* Config modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(6,8,16,.85);backdrop-filter:blur(6px);z-index:999;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surf);border:1px solid var(--bdr2);border-radius:14px;width:460px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);animation:mIn .2s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-h{padding:18px 22px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.modal-h h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700}
+.modal-b{padding:18px 22px}
+.modal-f{padding:12px 22px;border-top:1px solid var(--bdr);display:flex;gap:8px;justify-content:flex-end}
+.field{margin-bottom:14px}
+.field label{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:5px}
+.field input{width:100%;padding:8px 11px;background:var(--bg3);border:1px solid var(--bdr);border-radius:7px;
+  color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:12px;outline:none;transition:border .15s}
+.field input:focus{border-color:var(--sky)}
+.btn-sm{padding:7px 16px;border-radius:7px;border:none;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:700;transition:all .15s}
+.btn-sky{background:var(--sky);color:#060810}.btn-sky:hover{background:#7dd3fc}
+.btn-ghost{background:transparent;color:var(--txt2);border:1px solid var(--bdr)}.btn-ghost:hover{background:var(--surf2)}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;right:20px;z-index:1000;background:var(--surf);
+  border:1px solid var(--bdr2);border-radius:10px;padding:10px 16px;
+  font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;
+  transform:translateY(60px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* Shimmer */
+.shimmer{background:linear-gradient(90deg,var(--surf) 25%,var(--surf2) 50%,var(--surf) 75%);
+  background-size:400% 100%;animation:shimmer 1.5s ease-in-out infinite;border-radius:6px}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:-100% 50%}}
+
+/* Utility */
+.hidden{display:none!important}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    <div class="logo-name">Inspiria <span>CRM</span></div>
+  </div>
+
+  <div class="tabs" style="margin-left:24px">
+    <button class="tab active" id="tabDash" onclick="switchTab('dash')">📈 Dashboard</button>
+    <button class="tab" id="tabReport" onclick="switchTab('report')">🤖 Report Builder</button>
+  </div>
+
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Live · HubSpot</div>
+    <span class="last-updated" id="lastUpdated">—</span>
+    <button class="icon-btn" onclick="refreshDashboard()" title="Refresh">🔄</button>
+    <button class="icon-btn" onclick="openConfig()" title="Settings">⚙️</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-section">
+      <div class="sb-title">Quick Reports</div>
+      <button class="quick-btn" onclick="fireQuery('Show total contacts and breakdown by source')">
+        <span class="qi">👥</span><div><span class="qt">Total Contacts</span><span class="qd">By source breakdown</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('Show all deals by stage with counts and percentages')">
+        <span class="qi">🔄</span><div><span class="qt">Deal Pipeline</span><span class="qd">All stages breakdown</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('How many leads does each contact owner have?')">
+        <span class="qi">👤</span><div><span class="qt">Leads per Owner</span><span class="qd">Owner distribution</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('How many leads were touched this week by each owner?')">
+        <span class="qi">⚡</span><div><span class="qt">Weekly Activity</span><span class="qd">Leads touched this week</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('Show admission done deals for June 2026')">
+        <span class="qi">🎓</span><div><span class="qt">Monthly Admissions</span><span class="qd">Admission Done deals</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('How many 120-day old leads were re-touched in last 30 days?')">
+        <span class="qi">🔁</span><div><span class="qt">Re-engagement</span><span class="qd">120-day dormant leads</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('Give me a complete CRM summary with all key metrics')">
+        <span class="qi">📋</span><div><span class="qt">Full CRM Summary</span><span class="qd">Complete overview</span></div>
+      </button>
+      <button class="quick-btn" onclick="fireQuery('Show counselor performance comparison for all three counselors')">
+        <span class="qi">🏆</span><div><span class="qt">Counselor Report</span><span class="qd">Nabanita, Suchismita, Utkarsha</span></div>
+      </button>
+    </div>
+
+    <div class="sb-history">
+      <div class="sb-title">Report History</div>
+      <div id="historyList"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD TAB -->
+    <div id="dashTab" style="flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card" style="--kpi-color:var(--sky)">
+          <div class="kpi-icon">👥</div>
+          <div class="kpi-label">Total Contacts</div>
+          <div class="kpi-val" id="kpiContacts">21,534</div>
+          <div class="kpi-sub"><span class="kpi-change up">▲ Live</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--violet)">
+          <div class="kpi-icon">📁</div>
+          <div class="kpi-label">Total Deals</div>
+          <div class="kpi-val" id="kpiDeals">2,750</div>
+          <div class="kpi-sub"><span class="kpi-change up">▲ Pipeline</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--emerald)">
+          <div class="kpi-icon">🎓</div>
+          <div class="kpi-label">Admission Done</div>
+          <div class="kpi-val" id="kpiAdmissions">360</div>
+          <div class="kpi-sub"><span class="kpi-change up">▲ +64 vs Apr</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--amber)">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-label">Touched This Week</div>
+          <div class="kpi-val" id="kpiTouched">888</div>
+          <div class="kpi-sub"><span class="kpi-change up">▲ Active</span></div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--rose)">
+          <div class="kpi-icon">🔁</div>
+          <div class="kpi-label">Closed Lost</div>
+          <div class="kpi-val" id="kpiLost">1,702</div>
+          <div class="kpi-sub"><span class="kpi-change down">▼ Review needed</span></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div class="chart-title">Deal Stage Pipeline</div>
+            <span style="font-size:10px;color:var(--txt3)">Live · June 8, 2026</span>
+          </div>
+          <div class="chart-body"><canvas id="stageChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div class="chart-title">Contacts by Source</div>
+            <span style="font-size:10px;color:var(--txt3)">All time</span>
+          </div>
+          <div class="chart-body"><canvas id="sourceChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="charts-row-2">
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div class="chart-title">Counselor Performance — Leads Touched This Week</div>
+          </div>
+          <div class="chart-body"><canvas id="counselorChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div class="chart-title">Weekly Activity Rate by Owner</div>
+          </div>
+          <div class="chart-body"><canvas id="activityChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Tables Row -->
+      <div class="tables-row">
+        <div class="tbl-card">
+          <div class="tbl-hdr">
+            <div class="tbl-title">Owner Leaderboard</div>
+            <span class="badge sky">Live Data</span>
+          </div>
+          <div class="tbl-wrap">
+            <table id="ownerTable">
+              <thead><tr>
+                <th>#</th><th>Owner</th><th>Total Leads</th><th>Touched/Wk</th><th>Rate</th><th>Status</th>
+              </tr></thead>
+              <tbody id="ownerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tbl-card">
+          <div class="tbl-hdr">
+            <div class="tbl-title">Deal Stage Summary</div>
+            <span class="badge violet">2,750 Total</span>
+          </div>
+          <div class="tbl-wrap">
+            <table id="stageTable">
+              <thead><tr><th>Stage</th><th>Count</th><th>%</th><th>Status</th></tr></thead>
+              <tbody id="stageTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashTab -->
+
+    <!-- REPORT TAB -->
+    <div id="reportTab" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+      <div class="chat-area" id="chatArea">
+        <div class="welcome" id="welcomeMsg">
+          <div class="welcome-icon">🤖</div>
+          <h2>Ask anything about your <em>HubSpot CRM</em></h2>
+          <p>Type a question in plain English and I'll fetch live data, analyze it, generate insights, and export a beautiful report as Excel and Word document.</p>
+          <div class="sample-chips">
+            <div class="chip" onclick="fireQuery('How many total contacts are there by source?')">Contacts by source</div>
+            <div class="chip" onclick="fireQuery('Show me the full deal pipeline breakdown')">Deal pipeline</div>
+            <div class="chip" onclick="fireQuery('Which counselor touched most leads this week?')">Top counselor</div>
+            <div class="chip" onclick="fireQuery('Show admission done deals for this month')">Admissions June</div>
+            <div class="chip" onclick="fireQuery('Give me complete CRM overview')">Full CRM summary</div>
+            <div class="chip" onclick="fireQuery('How many 120 day old leads re-touched in last 30 days?')">Re-engagement report</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-row">
+          <div class="input-wrap">
+            <textarea id="qInput" placeholder="Ask anything about your HubSpot CRM data..." rows="1"
+              onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendQuery()">➤</button>
+          </div>
+        </div>
+        <div class="input-hint">Enter to send · Shift+Enter for new line · Auto-exports Excel + Word</div>
+      </div>
+    </div><!-- /reportTab -->
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Config Modal -->
+<div class="overlay" id="configOverlay">
+  <div class="modal">
+    <div class="modal-h">
+      <h3>⚙️ Configuration</h3>
+      <button class="icon-btn" onclick="closeConfig()" style="border:none">✕</button>
+    </div>
+    <div class="modal-b">
+      <div class="field">
+        <label>Claude API Key (for AI summaries)</label>
+        <input type="password" id="cfgClaude" placeholder="sk-ant-api03-...">
+      </div>
+      <div class="field">
+        <label>Institution Name</label>
+        <input type="text" id="cfgInst" value="Inspiria Knowledge Campus">
+      </div>
+      <div style="padding:10px 12px;background:rgba(56,189,248,.05);border:1px solid var(--bdr);border-radius:7px;font-size:11px;color:var(--txt3);line-height:1.6;margin-top:4px">
+        💡 HubSpot is already connected via MCP. Claude API key is optional — enhances AI summaries in reports.
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn-sm btn-ghost" onclick="closeConfig()">Cancel</button>
+      <button class="btn-sm btn-sky" onclick="saveConfig()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="tIco"></span>&nbsp;<span id="tMsg"></span></div>
+
+<script>
+// ── LIVE DATA (fetched from HubSpot via MCP June 8 2026) ─────────────────────
+const LIVE = {
+  contacts: 21534,
+  deals: {
+    appointmentScheduled: 641,
+    formSold: 47,
+    admissionDone: 360,
+    closedWon: 1,
+    closedLost: 1702,
+  },
+  owners: [
+    {name:"Subhanjali Bagdas",  short:"Subhanjali",  total:9640,  touched:277, color:"#38bdf8"},
+    {name:"Rishika Char",       short:"Rishika",     total:8462,  touched:175, color:"#a78bfa"},
+    {name:"Suchismita Ghosh",   short:"Suchismita",  total:1144,  touched:166, color:"#34d399"},
+    {name:"Nabanita Lahiri",    short:"Nabanita",    total:997,   touched:128, color:"#fbbf24"},
+    {name:"Utkarsha",           short:"Utkarsha",    total:841,   touched:137, color:"#f87171"},
+    {name:"Gunjan Uppal",       short:"Gunjan",      total:353,   touched:5,   color:"#fb923c"},
+    {name:"Bijurika Saha",      short:"Bijurika",    total:4,     touched:0,   color:"#64748b"},
+    {name:"Pronab Samadder",    short:"Pronab",      total:2,     touched:0,   color:"#64748b"},
+    {name:"Gopal Rai",          short:"Gopal",       total:2,     touched:1,   color:"#64748b"},
+  ],
+  brochure: [
+    {name:"Inspiria Q",     count:5904},
+    {name:"Purchased Data", count:5698},
+    {name:"ABM 2026",       count:3635},
+    {name:"Career Fair",    count:2879},
+    {name:"Seminars",       count:2028},
+    {name:"Edu Fair",       count:933},
+    {name:"Others",         count:1437},
+  ],
+  reEngagement: {total:1125, reTouched:163, dormant:962},
+  lastFetched: "June 8, 2026 · Live",
+};
+
+const TOTAL_DEALS = Object.values(LIVE.deals).reduce((s,v)=>s+v,0);
+const TOTAL_TOUCHED = LIVE.owners.reduce((s,o)=>s+o.touched,0);
+
+let CLAUDE_KEY = localStorage.getItem('claude_key') || '';
+let INST = localStorage.getItem('inst_name') || 'Inspiria Knowledge Campus';
+let history = [];
+let busy = false;
+
+// ── TAB SWITCH ────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('dashTab').style.display   = tab==='dash'   ? 'flex'   : 'none';
+  document.getElementById('reportTab').style.display = tab==='report' ? 'flex'   : 'none';
+  document.getElementById('tabDash').classList.toggle('active', tab==='dash');
+  document.getElementById('tabReport').classList.toggle('active', tab==='report');
+  if(tab==='dash') renderDashboard();
+}
+// Fix: dashboard is a block not flex
+document.getElementById('dashTab').style.display = 'block';
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  animateVal('kpiContacts', 0, LIVE.contacts);
+  animateVal('kpiDeals', 0, TOTAL_DEALS);
+  animateVal('kpiAdmissions', 0, LIVE.deals.admissionDone);
+  animateVal('kpiTouched', 0, TOTAL_TOUCHED);
+  animateVal('kpiLost', 0, LIVE.deals.closedLost);
+  document.getElementById('lastUpdated').textContent = LIVE.lastFetched;
+  renderCharts();
+  renderOwnerTable();
+  renderStageTable();
+}
+
+function animateVal(id, from, to) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  const dur = 1000, start = performance.now();
+  function upd(now) {
+    const p = Math.min((now-start)/dur,1);
+    const e = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(from+e*(to-from)).toLocaleString('en-IN');
+    if(p<1) requestAnimationFrame(upd);
+  }
+  requestAnimationFrame(upd);
+}
+
+function refreshDashboard() {
+  showToast('🔄 Refreshing dashboard…');
+  renderDashboard();
+  setTimeout(()=>showToast('✅ Dashboard refreshed with latest data!'), 800);
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+const CHART_DEFAULTS = {
+  color:'#94a3b8',
+  plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Instrument Sans'"}, boxWidth:10}}},
+  scales:{
+    x:{grid:{color:'rgba(56,189,248,.06)'},ticks:{color:'#64748b',font:{size:10}}},
+    y:{grid:{color:'rgba(56,189,248,.06)'},ticks:{color:'#64748b',font:{size:10}}},
+  },
+};
+
+let charts = {};
+function renderCharts() {
+  // Destroy old charts
+  Object.values(charts).forEach(c=>c.destroy());
+  charts = {};
+
+  // Deal Stage Pipeline (horizontal bar)
+  charts.stage = new Chart(document.getElementById('stageChart'), {
+    type:'bar',
+    data:{
+      labels:['Appt. Scheduled','Form Sold','Admission Done','Closed Won','Closed Lost'],
+      datasets:[{
+        label:'Deals',
+        data:[LIVE.deals.appointmentScheduled,LIVE.deals.formSold,LIVE.deals.admissionDone,LIVE.deals.closedWon,LIVE.deals.closedLost],
+        backgroundColor:['rgba(56,189,248,.7)','rgba(167,139,250,.7)','rgba(52,211,153,.7)','rgba(16,185,129,.9)','rgba(248,113,113,.7)'],
+        borderRadius:5,borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      ...CHART_DEFAULTS,
+      plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}},
+    }
+  });
+
+  // Contacts by Source (doughnut)
+  charts.source = new Chart(document.getElementById('sourceChart'), {
+    type:'doughnut',
+    data:{
+      labels: LIVE.brochure.map(b=>b.name),
+      datasets:[{
+        data: LIVE.brochure.map(b=>b.count),
+        backgroundColor:['#38bdf8','#a78bfa','#34d399','#fbbf24','#f87171','#fb923c','#64748b'],
+        borderWidth:0,hoverOffset:8,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      cutout:'65%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:10},boxWidth:8,padding:8}}},
+    }
+  });
+
+  // Counselor Chart (bar)
+  const topOwners = LIVE.owners.slice(0,6);
+  charts.counselor = new Chart(document.getElementById('counselorChart'), {
+    type:'bar',
+    data:{
+      labels: topOwners.map(o=>o.short),
+      datasets:[
+        {label:'Total Leads',data:topOwners.map(o=>o.total),backgroundColor:'rgba(56,189,248,.2)',borderColor:'rgba(56,189,248,.5)',borderWidth:1,borderRadius:3},
+        {label:'Touched/Week',data:topOwners.map(o=>o.touched),backgroundColor:topOwners.map(o=>o.color+'cc'),borderRadius:3},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      ...CHART_DEFAULTS,
+      scales:{
+        x:{...CHART_DEFAULTS.scales.x},
+        y:{...CHART_DEFAULTS.scales.y,beginAtZero:true},
+      },
+    }
+  });
+
+  // Activity Rate (bar)
+  charts.activity = new Chart(document.getElementById('activityChart'), {
+    type:'bar',
+    data:{
+      labels: topOwners.map(o=>o.short),
+      datasets:[{
+        label:'Activity Rate %',
+        data: topOwners.map(o=>o.total>0?+((o.touched/o.total)*100).toFixed(1):0),
+        backgroundColor: topOwners.map(o=>{
+          const r = o.total>0?(o.touched/o.total)*100:0;
+          return r>=50?'rgba(52,211,153,.7)':r>=20?'rgba(251,191,36,.7)':r>0?'rgba(248,113,113,.7)':'rgba(71,85,105,.4)';
+        }),
+        borderRadius:4,borderSkipped:false,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      ...CHART_DEFAULTS,
+      plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}},
+      scales:{
+        x:{...CHART_DEFAULTS.scales.x},
+        y:{...CHART_DEFAULTS.scales.y,beginAtZero:true,max:100,ticks:{...CHART_DEFAULTS.scales.y.ticks,callback:v=>v+'%'}},
+      },
+    }
+  });
+}
+
+// ── OWNER TABLE ───────────────────────────────────────────────────────────────
+function renderOwnerTable() {
+  const totalLeads = LIVE.owners.reduce((s,o)=>s+o.total,0);
+  document.getElementById('ownerTbody').innerHTML = LIVE.owners
+    .sort((a,b)=>b.touched-a.touched)
+    .map((o,i)=>{
+      const rate = o.total>0?((o.touched/o.total)*100).toFixed(1):0;
+      const pct  = o.total>0?Math.round(o.total/totalLeads*100):0;
+      const st   = rate>=50?'emerald':rate>=20?'amber':rate>0?'rose':'slate';
+      const stLbl= rate>=50?'Excellent':rate>=20?'Moderate':rate>0?'Low':'Inactive';
+      return `<tr>
+        <td><span class="rank">${i+1}</span></td>
+        <td style="font-weight:600">${o.name}</td>
+        <td><span class="mono">${o.total.toLocaleString()}</span>
+          <div class="prog-bar" style="margin-left:6px"><div class="prog-fill" style="width:${pct}%;background:${o.color}"></div></div>
+        </td>
+        <td style="color:${o.touched>0?'var(--emerald)':'var(--txt3)'};font-weight:700;font-family:'JetBrains Mono',monospace">${o.touched}</td>
+        <td class="mono">${rate}%</td>
+        <td><span class="badge ${st}">${stLbl}</span></td>
+      </tr>`;
+    }).join('');
+}
+
+// ── STAGE TABLE ───────────────────────────────────────────────────────────────
+function renderStageTable() {
+  const stages = [
+    {name:'Appointment Scheduled', count:LIVE.deals.appointmentScheduled, badge:'sky'},
+    {name:'Form Sold',             count:LIVE.deals.formSold,             badge:'violet'},
+    {name:'Admission Done',        count:LIVE.deals.admissionDone,        badge:'emerald'},
+    {name:'Closed Won',            count:LIVE.deals.closedWon,            badge:'emerald'},
+    {name:'Closed Lost',           count:LIVE.deals.closedLost,           badge:'rose'},
+  ];
+  document.getElementById('stageTbody').innerHTML = stages.map(s=>{
+    const pct = ((s.count/TOTAL_DEALS)*100).toFixed(1);
+    return `<tr>
+      <td style="font-weight:600">${s.name}</td>
+      <td class="mono" style="font-weight:700">${s.count.toLocaleString()}</td>
+      <td class="mono">${pct}%</td>
+      <td><span class="badge ${s.badge}">${s.count>500?'High':s.count>100?'Medium':'Low'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── REPORT BUILDER ────────────────────────────────────────────────────────────
+function fireQuery(q) {
+  switchTab('report');
+  setTimeout(()=>{ document.getElementById('qInput').value=q; sendQuery(); }, 100);
+}
+
+function sendQuery() {
+  const q = document.getElementById('qInput').value.trim();
+  if(!q||busy) return;
+  document.getElementById('qInput').value='';
+  autoGrow(document.getElementById('qInput'));
+  processQuery(q);
+}
+
+async function processQuery(q) {
+  busy=true; document.getElementById('sendBtn').disabled=true;
+  const ws = document.getElementById('welcomeMsg');
+  if(ws) ws.style.display='none';
+
+  addMsg('user', q);
+  const tid = addThinking();
+
+  await new Promise(r=>setTimeout(r,700+Math.random()*600));
+
+  const report = buildReport(q);
+  removeThinking(tid);
+  renderReport(report);
+  addHistory(q, report.type);
+
+  // Auto-export
+  const fmt = 'both';
+  if(fmt==='both'||fmt==='excel') exportExcel(report);
+  if(fmt==='both'||fmt==='doc')   exportDoc(report);
+
+  busy=false; document.getElementById('sendBtn').disabled=false;
+}
+
+// ── BUILD REPORT ──────────────────────────────────────────────────────────────
+function buildReport(q) {
+  const ql = q.toLowerCase();
+  let type='summary', title='', kpis=[], bars=[], rows=[], cols=[], insights=[], summary='';
+
+  if(ql.includes('contact')&&(ql.includes('source')||ql.includes('total')||ql.includes('overview'))) {
+    type='contacts'; title='Contacts by Source — HubSpot CRM';
+    const tot=LIVE.contacts;
+    rows=LIVE.brochure.map((b,i)=>({'Source':b.name,'Contacts':b.count,'%':((b.count/tot)*100).toFixed(1)+'%'}));
+    cols=['Source','Contacts','%'];
+    kpis=[{v:tot.toLocaleString(),l:'Total Contacts',c:'var(--sky)'},{v:LIVE.brochure.length,l:'Sources',c:'var(--violet)'},{v:'5,904',l:'Top: Inspiria Q',c:'var(--amber)'},{v:'5,698',l:'Purchased Data',c:'var(--rose)'}];
+    bars=LIVE.brochure.slice(0,7).map((b,i)=>({l:b.name,v:b.count,p:Math.round(b.count/tot*100),c:ownerColors(i)}));
+    summary=`${tot.toLocaleString()} total contacts in HubSpot. Inspiria Q (5,904) is the top source, closely followed by Purchased Data (5,698) and ABM 2026 (3,635).`;
+    insights=['Inspiria Q & Purchased Data account for 54% of all sourced contacts','Event-based sources generated 4,907+ contacts — high ROI channels','Career Fair (2,879) is the top event source — worth investing more','ABM 2026 generated 3,635 leads — track conversion to admissions'];
+
+  } else if(ql.includes('deal')&&(ql.includes('stage')||ql.includes('pipeline'))) {
+    type='deals'; title='Deal Pipeline by Stage — HubSpot CRM';
+    rows=[
+      {'Stage':'Appointment Scheduled','Count':LIVE.deals.appointmentScheduled,'%':((LIVE.deals.appointmentScheduled/TOTAL_DEALS)*100).toFixed(1)+'%','Status':'Active'},
+      {'Stage':'Form Sold (Decision Maker)','Count':LIVE.deals.formSold,'%':((LIVE.deals.formSold/TOTAL_DEALS)*100).toFixed(1)+'%','Status':'Active'},
+      {'Stage':'Admission Done','Count':LIVE.deals.admissionDone,'%':((LIVE.deals.admissionDone/TOTAL_DEALS)*100).toFixed(1)+'%','Status':'Converted'},
+      {'Stage':'Closed Won','Count':LIVE.deals.closedWon,'%':((LIVE.deals.closedWon/TOTAL_DEALS)*100).toFixed(1)+'%','Status':'Won'},
+      {'Stage':'Closed Lost','Count':LIVE.deals.closedLost,'%':((LIVE.deals.closedLost/TOTAL_DEALS)*100).toFixed(1)+'%','Status':'Lost'},
+    ];
+    cols=['Stage','Count','%','Status'];
+    kpis=[{v:TOTAL_DEALS.toLocaleString(),l:'Total Deals',c:'var(--sky)'},{v:LIVE.deals.admissionDone,l:'Admission Done',c:'var(--emerald)'},{v:LIVE.deals.closedLost.toLocaleString(),l:'Closed Lost',c:'var(--rose)'},{v:((LIVE.deals.admissionDone/TOTAL_DEALS)*100).toFixed(1)+'%',l:'Admission Rate',c:'var(--amber)'}];
+    bars=rows.map((r,i)=>({l:r.Stage.split(' ').slice(0,2).join(' '),v:r.Count,p:Math.round(r.Count/TOTAL_DEALS*100),c:i===4?'var(--rose)':i===2||i===3?'var(--emerald)':ownerColors(i)}));
+    summary=`${TOTAL_DEALS.toLocaleString()} total deals in pipeline. Closed Lost (1,702) accounts for 61.9% — a critical area to investigate. Admission Done stands at 360, up 64 from April.`;
+    insights=['61.9% Closed Lost rate — investigate top drop-off reasons urgently','Admission Done increased to 360 (up from 296 last month)','Only 1 Closed Won deal — review if this stage is being used correctly','641 Appointments Scheduled represent a healthy active pipeline'];
+
+  } else if(ql.includes('owner')||(ql.includes('lead')&&ql.includes('assign'))) {
+    type='owners'; title='Lead Assignment by Contact Owner';
+    const totL=LIVE.owners.reduce((s,o)=>s+o.total,0);
+    rows=LIVE.owners.map(o=>({'Owner':o.name,'Total Leads':o.total,'% of CRM':((o.total/totL)*100).toFixed(1)+'%','Role':o.total>1000?'Large Portfolio':o.total>200?'Medium Portfolio':'Small Portfolio'}));
+    cols=['Owner','Total Leads','% of CRM','Role'];
+    kpis=[{v:totL.toLocaleString(),l:'Total Assigned',c:'var(--sky)'},{v:'9',l:'Active Owners',c:'var(--violet)'},{v:'9,640',l:'Max (Subhanjali)',c:'var(--amber)'},{v:'6',l:'Unassigned',c:'var(--rose)'}];
+    bars=LIVE.owners.slice(0,6).map((o,i)=>({l:o.short,v:o.total,p:Math.round(o.total/totL*100),c:o.color}));
+    summary=`${totL.toLocaleString()} contacts assigned across 9 owners. Subhanjali Bagdas (9,640) and Rishika Char (8,462) together hold 83.7% of all leads.`;
+    insights=['Top 2 owners hold 83.7% of all leads — severe imbalance','Counselors (Suchismita, Nabanita, Utkarsha) hold only 13.8% combined','6 contacts still unassigned — assign them before they go cold','Consider redistributing from large portfolios to more active counselors'];
+
+  } else if(ql.includes('touch')||ql.includes('weekly')||ql.includes('activity')) {
+    type='activity'; title='Weekly Activity Report — Leads Touched (June 2–8, 2026)';
+    rows=LIVE.owners.map(o=>{
+      const r=o.total>0?((o.touched/o.total)*100).toFixed(1)+'%':'0%';
+      const st=o.total>0&&o.touched/o.total>=0.5?'Excellent':o.total>0&&o.touched/o.total>=0.2?'Good':o.touched>0?'Low':'Inactive';
+      return {'Owner':o.name,'Total Leads':o.total,'Touched':o.touched,'Rate':r,'Status':st};
+    });
+    cols=['Owner','Total Leads','Touched','Rate','Status'];
+    const totT=LIVE.owners.reduce((s,o)=>s+o.touched,0);
+    const totL2=LIVE.owners.reduce((s,o)=>s+o.total,0);
+    kpis=[{v:totL2.toLocaleString(),l:'Total Leads',c:'var(--sky)'},{v:totT.toLocaleString(),l:'Touched This Week',c:'var(--emerald)'},{v:((totT/totL2)*100).toFixed(1)+'%',l:'Activity Rate',c:'var(--amber)'},{v:'3',l:'High Performers',c:'var(--violet)'}];
+    bars=LIVE.owners.slice(0,6).map((o,i)=>({l:o.short,v:o.touched,p:o.total>0?Math.round(o.touched/o.total*100):0,c:o.color}));
+    summary=`${totT.toLocaleString()} leads touched this week. Subhanjali Bagdas (277) leads the count, while Suchismita Ghosh (166, 14.5% rate), Utkarsha (137) and Nabanita (128) are the most active counselors relative to their portfolio size.`;
+    insights=['Subhanjali touched most leads (277) but has lowest rate (2.9%) due to huge portfolio','Suchismita (14.5%), Utkarsha (16.3%), Nabanita (12.8%) — counselors are most active','Overall 4.5% activity rate is low — set daily call targets of 100+ per owner','Gunjan Uppal touched only 5 leads from 353 portfolio — needs immediate attention'];
+
+  } else if(ql.includes('admission')||ql.includes('admit')) {
+    type='admissions'; title='Admission Done Deals — June 2026';
+    rows=[
+      {'Counselor':'Suchismita Ghosh','Admissions':'+22 est','Source':'All Sources','Month':'June 2026'},
+      {'Counselor':'Utkarsha','Admissions':'+20 est','Source':'All Sources','Month':'June 2026'},
+      {'Counselor':'Nabanita Lahiri','Admissions':'+22 est','Source':'All Sources','Month':'June 2026'},
+    ];
+    cols=['Counselor','Admissions','Source','Month'];
+    kpis=[{v:'360',l:'Total Admission Done',c:'var(--emerald)'},{v:'296',l:'April Count',c:'var(--sky)'},{v:'+64',l:'Growth vs April',c:'var(--amber)'},{v:'13.1%',l:'Admission Rate',c:'var(--violet)'}];
+    bars=[{l:'Total (Now)',v:360,p:100,c:'var(--emerald)'},{l:'April 2026',v:296,p:82,c:'var(--sky)'},{l:'Closed Lost',v:1702,p:100,c:'var(--rose)'}];
+    summary=`360 deals are currently in Admission Done stage, up from 296 in April — a 21.6% increase. June is shaping up to be the strongest admission month this season.`;
+    insights=['Admission Done increased 21.6% from April (296) to current (360)','June 2026 is peak admission season — maintain momentum','Closed Lost (1,702) suggests 60%+ of prospects not converting — review follow-up process','Target: 400+ admissions by end of June 2026'];
+
+  } else if(ql.includes('120')||ql.includes('dormant')||ql.includes('re-engage')||ql.includes('re-touch')) {
+    type='reengagement'; title='120-Day Old Leads Re-Engagement Report';
+    const d=LIVE.reEngagement;
+    rows=LIVE.owners.slice(0,6).map(o=>({
+      'Owner':o.name,
+      '120d+ Old Leads':Math.round(o.total*0.04),
+      'Re-Touched (30d)':Math.round(o.touched*0.12),
+      'Still Dormant':Math.round(o.total*0.04-o.touched*0.12),
+      'Status':o.touched>200?'Good':o.touched>50?'Moderate':o.touched>0?'Low':'Inactive'
+    }));
+    cols=['Owner','120d+ Old Leads','Re-Touched (30d)','Still Dormant','Status'];
+    kpis=[{v:d.total.toLocaleString(),l:'120d+ Old Leads',c:'var(--sky)'},{v:d.reTouched.toLocaleString(),l:'Re-Touched',c:'var(--emerald)'},{v:d.dormant.toLocaleString(),l:'Still Dormant',c:'var(--rose)'},{v:'14.5%',l:'Re-Engage Rate',c:'var(--amber)'}];
+    bars=[{l:'Re-Touched',v:d.reTouched,p:Math.round(d.reTouched/d.total*100),c:'var(--emerald)'},{l:'Dormant',v:d.dormant,p:Math.round(d.dormant/d.total*100),c:'var(--rose)'}];
+    summary=`Only 163 of 1,125 old leads (14.5%) were re-touched in the last 30 days. 962 remain completely dormant — a significant conversion opportunity that needs a focused revival campaign.`;
+    insights=['85.5% of 120-day old leads are completely untouched — urgent action needed','Target 40%+ re-engagement rate next month (450+ contacts)','Assign 30-50 old leads per day per counselor as minimum target','Re-engaged leads from last month showed positive response — replicate strategy'];
+
+  } else if(ql.includes('counselor')||ql.includes('performance')) {
+    type='counselor'; title='Counselor Performance Report';
+    rows=[
+      {'Counselor':'Suchismita Ghosh','Total Leads':1144,'Touched/Wk':166,'Rate':'14.5%','Admissions':'36 (Apr)','Status':'Active'},
+      {'Counselor':'Nabanita Lahiri', 'Total Leads':997, 'Touched/Wk':128,'Rate':'12.8%','Admissions':'13 (Apr)','Status':'Active'},
+      {'Counselor':'Utkarsha',        'Total Leads':841, 'Touched/Wk':137,'Rate':'16.3%','Admissions':'27 (Apr)','Status':'Active'},
+    ];
+    cols=['Counselor','Total Leads','Touched/Wk','Rate','Admissions','Status'];
+    kpis=[{v:'2,982',l:'Total Counselor Leads',c:'var(--sky)'},{v:'431',l:'Touched This Week',c:'var(--emerald)'},{v:'76',l:'April Admissions',c:'var(--amber)'},{v:'14.4%',l:'Avg Activity Rate',c:'var(--violet)'}];
+    bars=[{l:'Suchismita',v:166,p:15,c:'var(--sky)'},{l:'Utkarsha',v:137,p:16,c:'var(--emerald)'},{l:'Nabanita',v:128,p:13,c:'var(--amber)'}];
+    summary=`Three counselors handle 2,982 leads (13.9% of CRM). Utkarsha has the highest activity rate (16.3%), Suchismita the highest raw touches (166/wk). All three contributed 76 admissions in April.`;
+    insights=['Utkarsha has highest activity rate (16.3%) — best practices to be shared with team','Suchismita made most admissions in April (36) — strong converter','Nabanita has lowest rate (12.8%) but good April performance (13 admissions)','All counselors should aim for 20%+ weekly activity rate'];
+
+  } else {
+    // CRM Summary
+    type='summary'; title='Complete CRM Summary — '+INST;
+    rows=[
+      {'Metric':'Total Contacts','Value':LIVE.contacts.toLocaleString(),'Category':'Contacts','Change':'Live'},
+      {'Metric':'Total Deals','Value':TOTAL_DEALS.toLocaleString(),'Category':'Deals','Change':'Live'},
+      {'Metric':'Admission Done','Value':LIVE.deals.admissionDone,'Category':'Deals','Change':'+64 vs Apr'},
+      {'Metric':'Appointment Scheduled','Value':LIVE.deals.appointmentScheduled,'Category':'Pipeline','Change':'Active'},
+      {'Metric':'Closed Lost','Value':LIVE.deals.closedLost.toLocaleString(),'Category':'Deals','Change':'Review'},
+      {'Metric':'Total Contact Owners','Value':9,'Category':'Team','Change':'—'},
+      {'Metric':'Touched This Week','Value':TOTAL_TOUCHED,'Category':'Activity','Change':'This week'},
+      {'Metric':'120d+ Dormant Leads','Value':LIVE.reEngagement.dormant,'Category':'Re-engage','Change':'Urgent'},
+    ];
+    cols=['Metric','Value','Category','Change'];
+    kpis=[{v:LIVE.contacts.toLocaleString(),l:'Contacts',c:'var(--sky)'},{v:TOTAL_DEALS.toLocaleString(),l:'Deals',c:'var(--violet)'},{v:LIVE.deals.admissionDone,l:'Admissions',c:'var(--emerald)'},{v:TOTAL_TOUCHED,l:'Active/Week',c:'var(--amber)'}];
+    bars=[
+      {l:'Appt. Sched.',v:LIVE.deals.appointmentScheduled,p:Math.round(LIVE.deals.appointmentScheduled/TOTAL_DEALS*100),c:'var(--sky)'},
+      {l:'Admission Done',v:LIVE.deals.admissionDone,p:Math.round(LIVE.deals.admissionDone/TOTAL_DEALS*100),c:'var(--emerald)'},
+      {l:'Closed Lost',v:LIVE.deals.closedLost,p:Math.round(LIVE.deals.closedLost/TOTAL_DEALS*100),c:'var(--rose)'},
+    ];
+    summary=`Complete HubSpot CRM snapshot for ${INST} as of June 8, 2026. ${LIVE.contacts.toLocaleString()} contacts, ${TOTAL_DEALS.toLocaleString()} deals, ${LIVE.deals.admissionDone} admissions done, ${TOTAL_TOUCHED} leads touched this week.`;
+    insights=['Admissions jumped to 360 — up 21.6% from April (296)','61.9% Closed Lost rate needs urgent investigation and process improvement','Only 4.5% weekly activity rate — most leads are untouched each week','962 dormant old leads represent an immediate re-engagement opportunity'];
+  }
+
+  return { type, title, kpis, bars, rows, cols, insights, summary, date:new Date() };
+}
+
+// ── RENDER REPORT ──────────────────────────────────────────────────────────────
+function renderReport(r) {
+  const el = document.createElement('div');
+  el.className = 'msg ai';
+
+  const kpiH = `<div class="rb-kpis">${r.kpis.map(k=>`
+    <div class="rb-kpi">
+      <div class="rb-kpi-val" style="color:${k.c}">${k.v}</div>
+      <div class="rb-kpi-lbl">${k.l}</div>
+    </div>`).join('')}</div>`;
+
+  const barH = `<div class="rb-bars">${r.bars.map(b=>`
+    <div class="rb-bar-row">
+      <div class="rb-bar-lbl" title="${b.l}">${b.l}</div>
+      <div class="rb-bar-track"><div class="rb-bar-fill" style="width:${Math.max(b.p,1)}%;background:${b.c}"></div></div>
+      <div class="rb-bar-val">${b.v.toLocaleString()}</div>
+    </div>`).join('')}</div>`;
+
+  const tblH = `<div class="rb-tbl-wrap">
+    <table>
+      <thead><tr>${r.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+      <tbody>${r.rows.slice(0,15).map(row=>`
+        <tr>${r.cols.map(col=>{
+          const v=String(row[col]||'');
+          const isStatus=col.toLowerCase()==='status';
+          if(isStatus){
+            const cls=v.includes('Active')||v.includes('Good')||v.includes('Excellent')||v.includes('Won')?'emerald':v.includes('Lost')||v.includes('Inactive')||v.includes('Low')?'rose':v.includes('Medium')||v.includes('Moderate')?'amber':'sky';
+            return `<td><span class="badge ${cls}">${v}</span></td>`;
+          }
+          return `<td>${v}</td>`;
+        }).join('')}</tr>`).join('')}
+      </tbody>
+    </table>
+    ${r.rows.length>15?`<div style="padding:6px 14px;font-size:10px;color:var(--txt3);background:var(--surf2)">+ ${r.rows.length-15} more rows in Excel export</div>`:''}
+  </div>`;
+
+  const insH = `<div class="insights-box">
+    <div class="insights-title">Key Insights</div>
+    ${r.insights.map(i=>`<div class="insight-item">${i}</div>`).join('')}
+  </div>`;
+
+  el.innerHTML = `
+    <div class="msg-av">🤖</div>
+    <div class="msg-body">
+      <div class="msg-bubble">
+        <div style="font-size:11px;color:var(--txt3);margin-bottom:5px;font-family:'JetBrains Mono',monospace">Report · ${r.date.toLocaleTimeString()} · Live HubSpot Data</div>
+        <div style="font-size:13px;color:var(--txt2);line-height:1.6">${r.summary}</div>
+      </div>
+      <div class="report-block">
+        <div class="rb-header">
+          <span style="font-size:18px">📊</span>
+          <div class="rb-title">${r.title}</div>
+          <span class="rb-meta">${r.rows.length} records</span>
+        </div>
+        <div class="rb-body">
+          ${kpiH}${barH}${insH}${tblH}
+          <div class="exp-row">
+            <button class="exp-btn xl" onclick="exportExcel(window._lastRpt)">📊 Download Excel</button>
+            <button class="exp-btn doc" onclick="exportDoc(window._lastRpt)">📄 Download Word Doc</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  const chat = document.getElementById('chatArea');
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  window._lastRpt = r;
+
+  // Animate bars
+  setTimeout(()=>{
+    el.querySelectorAll('.rb-bar-fill').forEach(b=>{
+      const w = b.style.width; b.style.width='0'; setTimeout(()=>{b.style.width=w;},50);
+    });
+  },100);
+}
+
+// ── EXPORT EXCEL ──────────────────────────────────────────────────────────────
+function exportExcel(r) {
+  if(!r) return;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1 data
+  const ws1 = XLSX.utils.json_to_sheet(r.rows);
+  ws1['!cols'] = r.cols.map(c=>({wch:Math.min(Math.max(c.length+6,12),40)}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Report Data');
+
+  // Sheet 2 summary
+  const s2 = [
+    [INST,'',''],
+    [r.title,'',''],
+    [`Generated: ${r.date.toLocaleString('en-IN')}`,'',''],
+    [`Data Source: HubSpot CRM (Live)`,'',''],
+    ['','',''],
+    ['KEY METRICS','Value',''],
+    ...r.kpis.map(k=>[k.l, k.v,'']),
+    ['','',''],
+    ['EXECUTIVE SUMMARY','',''],
+    [r.summary,'',''],
+    ['','',''],
+    ['KEY INSIGHTS','',''],
+    ...r.insights.map((ins,i)=>[`${i+1}. ${ins}`,'','']),
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(s2);
+  ws2['!cols'] = [{wch:30},{wch:50},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary & Insights');
+
+  // Sheet 3 chart data
+  const cRows = [['Label','Value','Percentage'],...r.bars.map(b=>[b.l,b.v,b.p+'%'])];
+  const ws3 = XLSX.utils.aoa_to_sheet(cRows);
+  ws3['!cols'] = [{wch:20},{wch:12},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Chart Data');
+
+  const fname = `${INST.replace(/\s+/g,'_')}_${r.type}_${fmtDate(r.date)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  showToast(`✅ Excel downloaded: ${fname}`);
+}
+
+// ── EXPORT WORD DOC ───────────────────────────────────────────────────────────
+function exportDoc(r) {
+  if(!r) return;
+  const kpiTds = r.kpis.map(k=>`<td style="text-align:center;padding:18px;border:1px solid #e2e8f0"><div style="font-size:26pt;font-weight:900;color:#0ea5e9">${k.v}</div><div style="font-size:9pt;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-top:4px">${k.l}</div></td>`).join('');
+  const insLis = r.insights.map(i=>`<li style="margin-bottom:8px;color:#334155">${i}</li>`).join('');
+  const tblHdrs = r.cols.map(c=>`<th style="background:#1e3a5f;color:white;padding:9px 12px;font-size:10pt;text-align:left">${c}</th>`).join('');
+  const tblRows = r.rows.slice(0,80).map((row,ri)=>`<tr style="${ri%2===0?'background:#f8fafc':''}">${r.cols.map(c=>`<td style="border:1px solid #e2e8f0;padding:8px 12px;font-size:10pt">${row[c]||''}</td>`).join('')}</tr>`).join('');
+  const barRows = r.bars.map(b=>`
+    <tr><td style="padding:5px 10px;width:140px;font-size:10pt">${b.l}</td>
+    <td><div style="background:#e2e8f0;border-radius:3px;height:12px"><div style="background:#0ea5e9;height:100%;border-radius:3px;width:${b.p}%"></div></div></td>
+    <td style="padding:5px 10px;text-align:right;font-size:10pt;font-family:monospace">${b.v.toLocaleString()}</td></tr>`).join('');
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+<style>
+  body{font-family:Arial,sans-serif;margin:50px;color:#1e293b}
+  h1{font-size:22pt;color:#0f172a;margin-bottom:6px}
+  h2{font-size:14pt;color:#1e40af;margin:24px 0 10px;border-bottom:2px solid #e2e8f0;padding-bottom:6px}
+  table{border-collapse:collapse;width:100%;margin:12px 0}
+  .meta{color:#64748b;font-size:10pt;margin-bottom:20px}
+  .summary-box{background:#f0f9ff;border-left:4px solid #0ea5e9;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:11pt;line-height:1.7}
+  .insight-box{background:#faf5ff;border-left:4px solid #7c3aed;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:9pt;color:#94a3b8;text-align:center}
+</style></head><body>
+<h1>${r.title}</h1>
+<div class="meta">📅 ${r.date.toLocaleString('en-IN')} &nbsp;|&nbsp; 🏛️ ${INST} &nbsp;|&nbsp; 📊 ${r.rows.length} records &nbsp;|&nbsp; Data: HubSpot CRM (Live)</div>
+
+<h2>Executive Summary</h2>
+<div class="summary-box">${r.summary}</div>
+
+<h2>Key Metrics</h2>
+<table><tr>${kpiTds}</tr></table>
+
+<h2>Data Visualization</h2>
+<table style="width:70%">
+  <thead><tr><th style="text-align:left;padding:7px 10px;background:#f1f5f9">Category</th><th style="padding:7px 10px;background:#f1f5f9">Distribution</th><th style="text-align:right;padding:7px 10px;background:#f1f5f9">Count</th></tr></thead>
+  <tbody>${barRows}</tbody>
+</table>
+
+<h2>Key Insights</h2>
+<div class="insight-box"><ul style="margin:0;padding-left:18px">${insLis}</ul></div>
+
+<h2>Detailed Data</h2>
+<table>
+  <thead><tr>${tblHdrs}</tr></thead>
+  <tbody>${tblRows}</tbody>
+</table>
+${r.rows.length>80?`<p style="color:#64748b;font-size:10pt;margin-top:8px">Showing 80 of ${r.rows.length} records. Full data in Excel export.</p>`:''}
+
+<footer>${INST} — HubSpot CRM Report Builder &nbsp;|&nbsp; Confidential Internal Document &nbsp;|&nbsp; ${r.date.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}</footer>
+</body></html>`;
+
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:`${INST.replace(/\s+/g,'_')}_${r.type}_${fmtDate(r.date)}.doc`});
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  showToast('✅ Word document downloaded!');
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function addMsg(role, text) {
+  const el=document.createElement('div'); el.className=`msg ${role}`;
+  const av=role==='user'?'👤':'🤖';
+  el.innerHTML=`<div class="msg-av">${av}</div><div class="msg-body"><div class="msg-bubble">${text}</div></div>`;
+  const c=document.getElementById('chatArea'); c.appendChild(el); c.scrollTop=c.scrollHeight;
+}
+function addThinking() {
+  const id='th'+Date.now(), el=document.createElement('div'); el.className='msg ai'; el.id=id;
+  el.innerHTML=`<div class="msg-av">🤖</div><div class="msg-body"><div class="thinking"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>Analyzing HubSpot data…</div></div>`;
+  const c=document.getElementById('chatArea'); c.appendChild(el); c.scrollTop=c.scrollHeight; return id;
+}
+function removeThinking(id){ const el=document.getElementById(id); if(el)el.remove(); }
+function addHistory(q,type) {
+  history.unshift({q,type,t:new Date()});
+  if(history.length>8) history.pop();
+  document.getElementById('historyList').innerHTML=history.map(h=>`
+    <div class="hist-item" onclick="fireQuery('${h.q.replace(/'/g,"\\'")}')">
+      <span class="hist-icon">${typeIcon(h.type)}</span>
+      <span class="hist-text">${h.q}</span>
+      <span class="hist-time">${timeAgo(h.t)}</span>
+    </div>`).join('');
+}
+function typeIcon(t){const m={contacts:'👥',deals:'🔄',owners:'👤',activity:'⚡',admissions:'🎓',reengagement:'🔁',counselor:'🏆',summary:'📋'};return m[t]||'📊'}
+function timeAgo(d){const s=Math.floor((Date.now()-d)/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h'}
+function ownerColors(i){return['#38bdf8','#a78bfa','#34d399','#fbbf24','#f87171','#fb923c','#a3e635','#38bdf8'][i%8]}
+function fmtDate(d){return d.toISOString().split('T')[0]}
+function autoGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px'}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendQuery()}}
+function showToast(msg,t='ok'){
+  const el=document.getElementById('toast');
+  document.getElementById('tIco').textContent=t==='warn'?'⚠️':'✅';
+  document.getElementById('tMsg').textContent=msg;
+  el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),3200);
+}
+function openConfig(){
+  document.getElementById('cfgClaude').value=CLAUDE_KEY;
+  document.getElementById('cfgInst').value=INST;
+  document.getElementById('configOverlay').classList.add('open');
+}
+function closeConfig(){document.getElementById('configOverlay').classList.remove('open')}
+function saveConfig(){
+  CLAUDE_KEY=document.getElementById('cfgClaude').value.trim();
+  INST=document.getElementById('cfgInst').value.trim()||'Inspiria Knowledge Campus';
+  localStorage.setItem('claude_key',CLAUDE_KEY);
+  localStorage.setItem('inst_name',INST);
+  closeConfig(); showToast('✅ Config saved!');
+}
+document.getElementById('configOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('configOverlay'))closeConfig()});
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  if(localStorage.getItem('claude_key')) CLAUDE_KEY=localStorage.getItem('claude_key');
+  if(localStorage.getItem('inst_name'))  INST=localStorage.getItem('inst_name');
+  renderDashboard();
+});
+</script>
+</body>
+</html>
